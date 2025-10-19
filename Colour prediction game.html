@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>92PKR-style Fun Game (Standalone)</title>
+<style>
+  /* Simple Poppins-like fallback */
+  @font-face {
+    font-family: 'UiSans';
+    src: local('Poppins'), local('Segoe UI'), local('Arial');
+  }
+  :root{
+    --bg1:#042a20; /* deep green-blue */
+    --bg2:#11305a;
+    --card: rgba(255,255,255,0.06);
+    --muted: rgba(255,255,255,0.75);
+    --accent: #ffd166;
+    --green:#16a34a;
+    --red:#ef4444;
+    --violet:#7c3aed;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box; font-family:UiSans, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+  body{
+    margin:0; min-height:100vh;
+    background: linear-gradient(135deg,var(--bg1),var(--bg2));
+    display:flex; align-items:center; justify-content:center; padding:20px; color:var(--white);
+  }
+
+  /* container */
+  .wrap{ width:100%; max-width:980px; display:grid; grid-template-columns: 1fr 360px; gap:18px; align-items:start; }
+
+  /* main card */
+  .card{
+    background: var(--card); border-radius:14px; padding:18px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+
+  /* right column small card */
+  .side{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border-radius:14px; padding:16px; box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+  }
+
+  header{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;}
+  h1{ margin:0; font-size:20px; letter-spacing:0.2px;}
+
+  .balanceBox{
+    background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.06);
+    padding:10px 12px; border-radius:10px; text-align:right;
+  }
+  .balanceBox .label{ font-size:12px; opacity:0.9;}
+  .balanceBox .amount{ font-weight:700; font-size:18px; margin-top:4px; }
+
+  .timer{ font-size:14px; margin-top:6px; font-weight:600; color:var(--accent); }
+
+  /* numbers grid */
+  .numbers{ display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; margin-top:12px;}
+  .numBtn{
+    background: rgba(255,255,255,0.06); border-radius:10px; padding:14px 8px;
+    text-align:center; cursor:pointer; border: 2px solid transparent; transition: transform .12s, border-color .12s;
+  }
+  .numBtn:hover{ transform: translateY(-4px); }
+  .numBtn.active{ border-color: var(--accent); background: var(--accent); color:#111; font-weight:800; }
+
+  .numMain{ font-size:18px; font-weight:700; display:block; }
+  .numSub{ font-size:12px; opacity:0.85; margin-top:6px; text-transform:capitalize; }
+
+  /* pills */
+  .pills{ display:flex; gap:10px; margin-top:12px; }
+  .pill{
+    flex:1; padding:10px 8px; border-radius:10px; text-align:center; cursor:pointer; font-weight:700;
+    border:2px solid transparent; background: rgba(255,255,255,0.04);
+  }
+  .pill.green{ background: linear-gradient(180deg,#16a34a,#059669); color:#fff; }
+  .pill.red{ background: linear-gradient(180deg,#ef4444,#dc2626); color:#fff; }
+  .pill.violet{ background: linear-gradient(180deg,#7c3aed,#6d28d9); color:#fff; }
+  .pill.active{ box-shadow: 0 8px 18px rgba(0,0,0,0.4); transform: translateY(-3px); border-color: rgba(0,0,0,0.15); }
+
+  /* bet controls */
+  .controls{ display:flex; gap:10px; margin-top:14px; align-items:center;}
+  .input{
+    flex:1; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.02); color:var(--white); font-weight:700;
+  }
+  .btnPrimary{
+    background: linear-gradient(90deg,#059669,#10b981); padding:10px 14px; border-radius:10px; color:#fff; cursor:pointer; border: none; font-weight:800;
+  }
+  .btnSecondary{
+    background: linear-gradient(90deg,#6b7280,#374151); padding:10px 12px; border-radius:10px; color:#fff; cursor:pointer; border: none; font-weight:700;
+  }
+
+  /* deposit/withdraw modal trigger area */
+  .moneyRow{ display:flex; gap:10px; margin-top:14px; align-items:center; }
+
+  /* history */
+  .history{ margin-top:12px; padding:10px; border-radius:10px; background: rgba(255,255,255,0.02); max-height:420px; overflow:auto; font-size:13px; }
+  .historyItem{ padding:8px; border-bottom:1px dashed rgba(255,255,255,0.03); display:flex; justify-content:space-between; gap:8px; align-items:center;}
+  .historyItem .left{ opacity:0.95;}
+  .historyItem.win{ background: linear-gradient(90deg, rgba(255,0,60,0.06), rgba(255,255,255,0.01));}
+  .historyItem.loss{ background: rgba(255,255,255,0.02); }
+
+  /* popup overlays */
+  .overlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background: rgba(0,0,0,0.6);
+    z-index:9999; visibility:hidden; opacity:0; transition:opacity .18s, visibility .18s;
+  }
+  .overlay.show{ visibility:visible; opacity:1; }
+  .popup{
+    width: min(560px, 94%); border-radius:12px; padding:22px; text-align:center; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .popup.win{ background: linear-gradient(90deg,#ff4955,#ff0022); color:#fff; border: 6px solid rgba(255,255,255,0.08); }
+  .popup.loss{ background: #fff; color:#111; border: 6px solid rgba(0,0,0,0.06); }
+
+  .popup h2{ margin:0 0 6px 0; font-size:28px; letter-spacing:1px; }
+  .popup p{ margin:0 0 12px 0; opacity:0.95; }
+
+  /* deposit modal */
+  .modal{
+    width:420px; max-width:94%; background: rgba(0,0,0,0.85); padding:16px; border-radius:12px; color:#fff; border:1px solid rgba(255,255,255,0.04);
+  }
+  .depositOpts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .depositOpt{ padding:10px 12px; border-radius:10px; background: rgba(255,255,255,0.04); cursor:pointer; font-weight:800; }
+
+  /* small helpers */
+  .muted{ opacity:0.8; font-size:13px; }
+  .small{ font-size:12px; opacity:0.9; margin-top:6px; }
+
+  /* responsive */
+  @media (max-width:920px){
+    .wrap{ grid-template-columns: 1fr; }
+    .side{ order: -1; }
+  }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- MAIN -->
+  <div class="card">
+    <header>
+      <div>
+        <h1>92PKR Style — Fun Demo</h1>
+        <div class="small muted">Predict number, color, or Big/Small. Fake deposit/withdraw only.</div>
+      </div>
+
+      <div class="balanceBox">
+        <div class="label">Balance</div>
+        <div class="amount" id="balanceDisplay">1000 PKR</div>
+        <div class="timer small" id="timerDisplay">Next draw in <strong id="timer">30</strong>s</div>
+      </div>
+    </header>
+
+    <!-- numbers -->
+    <div class="numbers" id="numbersGrid" aria-hidden="false"></div>
+
+    <!-- color pills -->
+    <div class="pills" style="margin-top:12px;">
+      <div class="pill green" id="pillGreen" onclick="pickColor('green')">GREEN</div>
+      <div class="pill red" id="pillRed" onclick="pickColor('red')">RED</div>
+      <div class="pill violet" id="pillViolet" onclick="pickColor('violet')">VIOLET</div>
+    </div>
+
+    <!-- size -->
+    <div class="pills" style="margin-top:10px;">
+      <div class="pill" id="pillBig" onclick="pickSize('Big')">BIG</div>
+      <div class="pill" id="pillSmall" onclick="pickSize('Small')">SMALL</div>
+    </div>
+
+    <!-- controls -->
+    <div class="controls" style="margin-top:14px;">
+      <input id="betInput" class="input" type="number" min="1" step="1" value="10" placeholder="Enter stake (e.g. 10)"/>
+      <button class="btnPrimary" onclick="placeBet()">PLACE BET</button>
+      <button class="btnSecondary" onclick="forceDraw()">FORCE DRAW</button>
+    </div>
+
+    <div class="small muted" style="margin-top:8px;">
+      Bet reserves the stake immediately. If you guess Number/Color/Size correctly when draw appears, you win <strong>2×</strong> your stake (credited).
+      Otherwise the stake is lost.
+    </div>
+
+    <!-- history -->
+    <div class="history" id="historyBox" aria-live="polite">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- SIDE: deposit / withdraw / quick actions -->
+  <div class="side">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <div class="muted">Quick Actions</div>
+        <div style="font-weight:800; margin-top:6px;">Deposit • Withdraw</div>
+      </div>
+      <div>
+        <button class="btnPrimary" onclick="openDeposit()">Deposit</button>
+        <button class="btnSecondary" onclick="openWithdraw()">Withdraw</button>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div class="muted">Round history (recent draws)</div>
+      <div class="small" style="margin-top:8px;">
+        Latest draws appear here. Click any draw to inspect resolved bets.
+      </div>
+    </div>
+    <div style="margin-top:12px; max-height:340px; overflow:auto;">
+      <div id="drawHistory"></div>
+    </div>
+
+    <div style="margin-top:14px; border-top:1px dashed rgba(255,255,255,0.04); padding-top:12px;">
+      <div class="muted">Demo controls</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btnSecondary" onclick="resetDemo()">Reset</button>
+        <button class="btnSecondary" onclick="toggleSound()">Sound: <span id="soundState">OFF</span></button>
+      </div>
+      <div class="small muted" style="margin-top:8px;">Note: Deposits/Withdrawals are fake. Do not use real money.</div>
+    </div>
+  </div>
+</div>
+
+<!-- overlays -->
+<div id="winOverlay" class="overlay">
+  <div class="popup win" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <h2 id="winTitle">CONGRATULATIONS!</h2>
+    <p id="winMsg">You predicted correctly — you won!</p>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:12px;">
+      <button class="btnPrimary" onclick="closeWin()">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="lossOverlay" class="overlay">
+  <div class="popup loss" role="dialog" aria-modal="true" aria-labelledby="lossTitle">
+    <h2 id="lossTitle">ROUND LOST</h2>
+    <p id="lossMsg">Better luck next time.</p>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:12px;">
+      <button class="btnPrimary" onclick="closeLoss()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- deposit modal -->
+<div id="depositOverlay" class="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
+    <h3 id="depTitle">Fake Deposit</h3>
+    <div class="small muted">Choose an amount to add to your demo balance</div>
+    <div class="depositOpts" style="margin-top:12px;">
+      <div class="depositOpt" onclick="doDeposit(300)">+300</div>
+      <div class="depositOpt" onclick="doDeposit(500)">+500</div>
+      <div class="depositOpt" onclick="doDeposit(1000)">+1000</div>
+      <div class="depositOpt" onclick="doDeposit(1500)">+1500</div>
+      <div class="depositOpt" onclick="doDeposit(2000)">+2000</div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+      <button class="btnSecondary" onclick="closeDeposit()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- withdraw modal -->
+<div id="withdrawOverlay" class="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Fake Withdraw</h3>
+    <div class="small muted">Enter amount to withdraw (minimum 1000)</div>
+    <input id="withdrawInput" class="input" type="number" min="1000" step="1" placeholder="1000"/>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+      <button class="btnPrimary" onclick="doWithdraw()">Withdraw</button>
+      <button class="btnSecondary" onclick="closeWithdraw()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+Standalone 92PKR-style fun game
+- Single-file HTML+CSS+JS
+- Place stake: stake is reserved immediately
+- Draw every 30s, random number shown
+- Payout: if correct Number/Color/Size => award 2x stake (credited)
+- If wrong => stake is lost (already reserved)
+- Deposit options shown only after clicking Deposit
+- Win popup (red), Loss popup (white)
+- History shows previous results and resolved bets
+*/
+
+(() => {
+  // state
+  let balance = Number(localStorage.getItem('demo_balance') || 1000);
+  let reserved = 0; // total reserved stakes
+  const MIN_WITHDRAW = 1000;
+  const DRAW_SECONDS = 30;
+  let countdown = DRAW_SECONDS;
+  let timerId = null;
+  let soundOn = false;
+
+  // storage lists
+  let draws = JSON.parse(localStorage.getItem('demo_draws') || '[]'); // recent draw results
+  let bets = JSON.parse(localStorage.getItem('demo_bets') || '[]');   // all bets (pending/resolved)
+
+  // UI refs
+  const balanceDisplay = document.getElementById('balanceDisplay');
+  const timerDisplay = document.getElementById('timer');
+  const numbersGrid = document.getElementById('numbersGrid');
+  const historyBox = document.getElementById('historyBox');
+  const drawHistory = document.getElementById('drawHistory');
+
+  // overlays
+  const winOverlay = document.getElementById('winOverlay');
+  const lossOverlay = document.getElementById('lossOverlay');
+  const depositOverlay = document.getElementById('depositOverlay');
+  const withdrawOverlay = document.getElementById('withdrawOverlay');
+
+  // helper: color mapping per your request:
+  // 1-5 => red, 6-9 => green, 0 => violet
+  function colorForNum(n){
+    if(n === 0) return 'violet';
+    if(n >= 1 && n <= 5) return 'red';
+    return 'green';
+  }
+
+  // render numbers grid
+  function renderNumbers(){
+    numbersGrid.innerHTML = '';
+    for(let i=0;i<10;i++){
+      const btn = document.createElement('div');
+      btn.className = 'numBtn';
+      btn.dataset.num = i;
+      btn.innerHTML = `<span class="numMain">${i}</span><span class="numSub">${colorForNum(i)}</span>`;
+      btn.onclick = () => selectNumber(i, btn);
+      numbersGrid.appendChild(btn);
+    }
+  }
+
+  // selected choices
+  let choice = { number: null, color: null, size: null };
+
+  function clearChoiceUI(){
+    // clear active classes
+    document.querySelectorAll('.numBtn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  }
+
+  // selection functions
+  function selectNumber(num, el){
+    // toggle
+    if(choice.number === num){ choice.number = null; el.classList.remove('active'); }
+    else {
+      choice.number = num;
+      // clear other choices
+      choice.color = null; choice.size = null;
+      clearChoiceUI();
+      el.classList.add('active');
+    }
+  }
+
+  window.pickColor = (c) => {
+    if(choice.color === c){ choice.color = null; } else { choice.color = c; choice.number = null; choice.size = null; }
+    // reflect UI
+    document.getElementById('pillGreen').classList.toggle('active', choice.color === 'green');
+    document.getElementById('pillRed').classList.toggle('active', choice.color === 'red');
+    document.getElementById('pillViolet').classList.toggle('active', choice.color === 'violet');
+    document.querySelectorAll('.numBtn').forEach(b => b.classList.remove('active'));
+    // clear size pills
+    document.getElementById('pillBig').classList.toggle('active', false);
+    document.getElementById('pillSmall').classList.toggle('active', false);
+  };
+
+  window.pickSize = (s) => {
+    if(choice.size === s) { choice.size = null; }
+    else { choice.size = s; choice.number = null; choice.color = null; }
+    // reflect UI
+    document.getElementById('pillBig').classList.toggle('active', choice.size === 'Big');
+    document.getElementById('pillSmall').classList.toggle('active', choice.size === 'Small');
+    document.querySelectorAll('.numBtn').forEach(b => b.classList.remove('active'));
+    document.getElementById('pillGreen').classList.toggle('active', false);
+    document.getElementById('pillRed').classList.toggle('active', false);
+    document.getElementById('pillViolet').classList.toggle('active', false);
+  };
+
+  // update displays
+  function updateBalanceUI(){
+    balanceDisplay.textContent = `${balance} PKR`;
+  }
+  function updateTimerUI(){
+    timerDisplay.textContent = countdown;
+  }
+
+  // save
+  function persist(){
+    localStorage.setItem('demo_balance', String(balance));
+    localStorage.setItem('demo_draws', JSON.stringify(draws));
+    localStorage.setItem('demo_bets', JSON.stringify(bets));
+  }
+
+  // place bet (reserves stake)
+  window.placeBet = () => {
+    const stakeInput = document.getElementById('betInput');
+    const stake = Math.floor(Math.max(1, Number(stakeInput.value || 0)));
+    if(stake <= 0){ alert('Enter valid stake'); return; }
+    if(balance < stake){ alert('Insufficient balance'); return; }
+    if(choice.number === null && choice.color === null && choice.size === null){
+      alert('Choose Number, Color or Big/Small first');
+      return;
+    }
+    // reserve
+    balance -= stake;
+    reserved += stake;
+
+    const bet = {
+      id: 'bet_'+Date.now()+'_'+Math.floor(Math.random()*999),
+      placedAt: Date.now(),
+      stake,
+      choice: {...choice},
+      status: 'pending', // pending/resolved
+      result: null,
+      winAmount: 0
+    };
+    bets.unshift(bet);
+    persist();
+    updateBalanceUI();
+    renderHistory();
+    // clear choice UI (but keep choice object? We'll clear)
+    choice = {number:null, color:null, size:null};
+    clearChoiceUI();
+    stakeInput.value = Math.max(1, stake);
+  };
+
+  // draw random and resolve all pending bets
+  function doDraw(){
+    const resultNum = Math.floor(Math.random()*10);
+    const resultColor = colorForNum(resultNum);
+    const resultSize = resultNum >= 5 ? 'Big' : 'Small'; // 5 counts as? our rule: 1-5 red, above 5 green; and size: >=5 big else small
+    const resolvedAt = Date.now();
+
+    // push draw record
+    const draw = { id: 'draw_'+resolvedAt, ts: resolvedAt, number: resultNum, color: resultColor, size: resultSize };
+    draws.unshift(draw);
+    if(draws.length>100) draws.pop();
+
+    // resolve bets
+    let anyWins = 0; let anyLosses = 0; let totalWin = 0;
+    bets = bets.map(b => {
+      if(b.status !== 'pending') return b;
+      // check matches
+      let isWin = false;
+      // match number
+      if(b.choice.number !== null && b.choice.number === resultNum) isWin = true;
+      // match color
+      if(b.choice.color !== null && b.choice.color === resultColor) isWin = true;
+      // match size
+      if(b.choice.size !== null && b.choice.size === resultSize) isWin = true;
+
+      if(isWin){
+        // payout: give 2x stake (we reserved stake already, so credit stake*2)
+        const payout = b.stake * 2;
+        balance += payout;
+        b.winAmount = payout;
+        b.status = 'won';
+        b.result = draw;
+        anyWins++;
+        totalWin += payout;
+      } else {
+        // lost: stake already reserved and removed from balance; nothing to do except mark loss
+        b.winAmount = 0;
+        b.status = 'lost';
+        b.result = draw;
+        anyLosses++;
+      }
+      reserved -= b.stake;
+      return b;
+    });
+
+    persist();
+    updateBalanceUI();
+    renderHistory();
+    renderDrawHistory();
+
+    // show popup: if any wins show win overlay (bright red), else show loss overlay (white)
+    if(anyWins > 0){
+      showWinOverlay(totalWin, draw);
+    } else {
+      showLossOverlay(draw);
+    }
+  }
+
+  // timer loop
+  function startCountdown(){
+    clearInterval(timerId);
+    countdown = DRAW_SECONDS;
+    updateTimerUI();
+    timerId = setInterval(() => {
+      countdown--;
+      updateTimerUI();
+      if(countdown <= 0){
+        clearInterval(timerId);
+        doDraw();
+        setTimeout(startCountdown, 1200);
+      }
+    }, 1000);
+  }
+
+  // UI render history and draw history
+  function renderDrawHistory(){
+    drawHistory.innerHTML = '';
+    if(draws.length === 0){
+      drawHistory.innerHTML = '<div class="muted small">No draws yet.</div>';
+      return;
+    }
+    draws.slice(0,50).forEach(d => {
+      const wrap = document.createElement('div');
+      wrap.className = 'historyItem';
+      wrap.innerHTML = `<div class="left"><strong>${d.number}</strong> <span class="small muted">(${d.color} / ${d.size})</span></div>
+                        <div class="right small muted">${new Date(d.ts).toLocaleTimeString()}</div>`;
+      wrap.onclick = () => inspectDraw(d);
+      drawHistory.appendChild(wrap);
+    });
+  }
+
+  fu
